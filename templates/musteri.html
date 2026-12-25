@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Müşteri Paneli - ULU Sinema</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="container wide-container">
+        <nav class="navbar">
+            <div>
+                <h1>ULU Sinema | Bilet Rezervasyon</h1>
+                <span class="user-badge">Hoş geldin, {{ ad_soyad }} (Müşteri)</span>
+            </div>
+            <a href="{{ url_for('auth.logout') }}" class="btn btn-danger">Çıkış Yap</a>
+        </nav>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                <div class="flash-messages">
+                    {% for category, message in messages %}
+                        <div class="alert alert-{{ category }}">{{ message }}</div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        {% endwith %}
+
+        <div class="panel-card full-width">
+            <h2>Vizyondaki Filmler ve Seanslar</h2>
+            {% if seanslar %}
+                <div class="seans-grid">
+                    {% for seans in seanslar %}
+                        <div class="seans-card">
+                            <div class="poster-box">
+                                {% if seans.afis %}
+                                    <img src="{{ url_for('static', filename='uploads/' ~ seans.afis) }}" alt="{{ seans.film_adi }}" class="poster-img">
+                                {% else %}
+                                    <div class="poster-placeholder">Görsel Eklenmedi</div>
+                                {% endif %}
+                            </div>
+
+                            <div class="seans-header">
+                                <h3>{{ seans.film_adi }}</h3>
+                                <span class="price-tag">{{ seans.fiyat }} ₺</span>
+                            </div>
+                            <div class="sub-text">{{ seans.tur }} • {{ seans.sure_dk }} dk</div>
+                            <div class="seans-details">
+                                <p><strong>Salon:</strong> {{ seans.salon_adi }}</p>
+                                <p><strong>Tarih & Saat:</strong> {{ seans.tarih }} | {{ seans.saat }}</p>
+                                <p>
+                                    <strong>Durum:</strong>
+                                    <span class="status-badge {{ 'status-active' if seans.salon_durum == 'Aktif' else 'status-maintenance' }}">
+                                        {{ seans.salon_durum }}
+                                    </span>
+                                </p>
+                                <p><strong>Kalan Boş Koltuk:</strong> {{ seans.bos_koltuk }} / {{ seans.kapasite }}</p>
+                            </div>
+
+                            <div class="seans-actions">
+                                {% if seans.salon_durum == 'Bakımda' %}
+                                    <button class="btn btn-disabled btn-block" disabled>Salon Bakımda</button>
+                                {% elif seans.bos_koltuk <= 0 %}
+                                    <button class="btn btn-disabled btn-block" disabled>Koltuklar Dolu</button>
+                                {% else %}
+                                    <a href="{{ url_for('musteri.koltuk_sec', seans_id=seans.id) }}" class="btn btn-primary btn-block">
+                                        Koltuk Seç & Bilet Al
+                                    </a>
+                                {% endif %}
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <p class="empty-text">Şu anda aktif bir seans bulunmamaktadır.</p>
+            {% endif %}
+        </div>
+
+        <div class="panel-card full-width">
+            <h2>Satın Aldığım Biletlerim</h2>
+            <div class="table-responsive">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Film Adı</th>
+                            <th>Salon</th>
+                            <th>Tarih</th>
+                            <th>Saat</th>
+                            <th>Koltuk No</th>
+                            <th>Ücret</th>
+                            <th>İşlem</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% if biletlerim %}
+                            {% for bilet in biletlerim %}
+                                <tr>
+                                    <td><strong>{{ bilet.film_adi }}</strong></td>
+                                    <td>{{ bilet.salon_adi }}</td>
+                                    <td>{{ bilet.tarih }}</td>
+                                    <td>{{ bilet.saat }}</td>
+                                    <td><span class="seat-tag">{{ bilet.koltuk_no }}</span></td>
+                                    <td>{{ bilet.fiyat }} ₺</td>
+                                    <td>
+                                        <form action="{{ url_for('musteri.bilet_iptal', rezervasyon_id=bilet.id) }}" method="POST">
+                                            <button type="submit" class="btn btn-danger btn-sm">Bileti İptal Et</button>
+                                        </form>
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        {% else %}
+                            <tr>
+                                <td colspan="7" class="empty-text">Henüz satın aldığınız bir bilet bulunmuyor.</td>
+                            </tr>
+                        {% endif %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

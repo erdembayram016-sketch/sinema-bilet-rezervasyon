@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Teknik Destek Paneli - ULU Sinema</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="container wide-container">
+        <nav class="navbar">
+            <div>
+                <h1>ULU Sinema | Teknik Eleman Paneli</h1>
+                <span class="user-badge">Hoş geldin, {{ ad_soyad }} (Teknik Personel)</span>
+            </div>
+            <a href="{{ url_for('auth.logout') }}" class="btn btn-danger">Çıkış Yap</a>
+        </nav>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                <div class="flash-messages">
+                    {% for category, message in messages %}
+                        <div class="alert alert-{{ category }}">{{ message }}</div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        {% endwith %}
+
+        <div class="panel-card full-width">
+            <h2>Salon Donanım ve Bakım Durumu Yönetimi</h2>
+            <p class="sub-text" style="margin-bottom: 20px;">
+                Bakıma alınan salonlar müşteri bilet ekranında otomatik olarak satışa kapatılır.
+            </p>
+
+            {% if salonlar %}
+                <div class="seans-grid">
+                    {% for salon in salonlar %}
+                        <div class="seans-card">
+                            <div class="seans-header">
+                                <h3>{{ salon.salon_adi }}</h3>
+                                <span class="status-badge {{ 'status-active' if salon.durum == 'Aktif' else 'status-maintenance' }}">
+                                    {{ salon.durum }}
+                                </span>
+                            </div>
+                            <div class="sub-text">Kapasite: {{ salon.kapasite }} Koltuk</div>
+
+                            <form action="{{ url_for('teknik.teknik_guncelle', salon_id=salon.id) }}" method="POST" class="stacked-form" style="margin-top: 15px;">
+                                <label>Salon Çalışma Durumu</label>
+                                <select name="durum" required>
+                                    <option value="Aktif" {{ 'selected' if salon.durum == 'Aktif' else '' }}>Aktif (Yayına Hazır)</option>
+                                    <option value="Bakımda" {{ 'selected' if salon.durum == 'Bakımda' else '' }}>Bakımda (Arıza / Onarım)</option>
+                                </select>
+
+                                <label>Teknik Servis Notu</label>
+                                <input type="text" name="teknik_not" value="{{ salon.teknik_not }}" placeholder="Projeksiyon, ses veya klima durumu..." required>
+
+                                <button type="submit" class="btn btn-primary btn-block">Durumu Güncelle</button>
+                            </form>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <p class="empty-text">Sistemde kayıtlı salon bulunmamaktadır. Admin panelinden salon eklenmesini bekleyin.</p>
+            {% endif %}
+        </div>
+    </div>
+</body>
+</html>

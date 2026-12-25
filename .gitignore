@@ -1,0 +1,9 @@
+.venv/
+venv/
+__pycache__/
+*.pyc
+.idea/
+.env
+config.py
+static/uploads/*
+!static/uploads/.gitkeep

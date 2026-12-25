@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Giriş Yap - ULU Sinema</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="container auth-container">
+        <div class="auth-header">
+            <h1>ULU Sinema Sistemi</h1>
+            <p class="sub-text">Devam etmek için hesabınıza giriş yapın</p>
+        </div>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                <div class="flash-messages">
+                    {% for category, message in messages %}
+                        <div class="alert alert-{{ category }}">{{ message }}</div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        {% endwith %}
+
+        <form action="{{ url_for('auth.login') }}" method="POST" class="stacked-form">
+            <label>Kullanıcı Adı</label>
+            <input type="text" name="kullanici_adi" placeholder="Kullanıcı adınızı girin" required>
+
+            <label>Şifre</label>
+            <input type="password" name="sifre" placeholder="Şifrenizi girin" required>
+
+            <button type="submit" class="btn btn-primary btn-block">Giriş Yap</button>
+        </form>
+
+        <div class="auth-footer">
+            <span>Hesabınız yok mu?</span>
+            <a href="{{ url_for('auth.register') }}" class="link-accent">Hemen Kayıt Ol</a>
+        </div>
+    </div>
+</body>
+</html>

@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Yönetici Paneli - ULU Sinema</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="container wide-container">
+        <nav class="navbar">
+            <div>
+                <h1>ULU Sinema | Yönetici Paneli</h1>
+                <span class="user-badge">Hoş geldin, {{ ad_soyad }} (Admin)</span>
+            </div>
+            <a href="{{ url_for('auth.logout') }}" class="btn btn-danger">Çıkış Yap</a>
+        </nav>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                <div class="flash-messages">
+                    {% for category, message in messages %}
+                        <div class="alert alert-{{ category }}">{{ message }}</div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        {% endwith %}
+
+        <div class="admin-grid">
+            <!-- 1. SALON YÖNETİMİ -->
+            <div class="panel-card">
+                <h2>1. Salon Yönetimi</h2>
+                <form action="{{ url_for('admin.salon_ekle') }}" method="POST" class="stacked-form">
+                    <input type="text" name="salon_adi" placeholder="Salon Adı (Örn: Salon 1 - IMAX)" required>
+                    <input type="number" name="kapasite" placeholder="Koltuk Kapasitesi (Örn: 24)" min="6" max="120" value="24" required>
+                    <button type="submit" class="btn btn-primary">Salon Ekle</button>
+                </form>
+
+                <div class="list-box">
+                    {% if salonlar %}
+                        {% for salon in salonlar %}
+                            <div class="item-row">
+                                <div>
+                                    <strong>{{ salon.salon_adi }}</strong> ({{ salon.kapasite }} Koltuk)
+                                    <span class="status-badge {{ 'status-active' if salon.durum == 'Aktif' else 'status-maintenance' }}">
+                                        {{ salon.durum }}
+                                    </span>
+                                    <div class="sub-text">{{ salon.teknik_not }}</div>
+                                </div>
+                                <form action="{{ url_for('admin.salon_sil', salon_id=salon.id) }}" method="POST">
+                                    <button type="submit" class="btn btn-danger btn-sm">Sil</button>
+                                </form>
+                            </div>
+                        {% endfor %}
+                    {% else %}
+                        <p class="empty-text">Henüz eklenmiş salon bulunmuyor.</p>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- 2. FİLM YÖNETİMİ (GÖRSEL YÜKLEMELİ) -->
+            <div class="panel-card">
+                <h2>2. Film Yönetimi</h2>
+                <form action="{{ url_for('admin.film_ekle') }}" method="POST" enctype="multipart/form-data" class="stacked-form">
+                    <input type="text" name="ad" placeholder="Film Adı (Örn: Inception)" required>
+                    <input type="text" name="tur" placeholder="Tür (Örn: Bilim Kurgu / Aksiyon)" required>
+                    <input type="number" name="sure_dk" placeholder="Süre (Dakika - Örn: 148)" min="30" max="300" required>
+                    <label>Film Afişi / Görseli (PNG, JPG, WEBP)</label>
+                    <input type="file" name="afis" accept=".png,.jpg,.jpeg,.webp,.gif">
+                    <button type="submit" class="btn btn-primary">Film Ekle</button>
+                </form>
+
+                <div class="list-box">
+                    {% if filmler %}
+                        {% for film in filmler %}
+                            <div class="item-row">
+                                <div class="film-item-left">
+                                    {% if film.afis %}
+                                        <img src="{{ url_for('static', filename='uploads/' ~ film.afis) }}" alt="{{ film.ad }}" class="film-thumb">
+                                    {% else %}
+                                        <div class="film-thumb film-thumb-placeholder">Afiş Yok</div>
+                                    {% endif %}
+                                    <div>
+                                        <strong>{{ film.ad }}</strong>
+                                        <div class="sub-text">{{ film.tur }} • {{ film.sure_dk }} dk</div>
+                                    </div>
+                                </div>
+                                <form action="{{ url_for('admin.film_sil', film_id=film.id) }}" method="POST">
+                                    <button type="submit" class="btn btn-danger btn-sm">Sil</button>
+                                </form>
+                            </div>
+                        {% endfor %}
+                    {% else %}
+                        <p class="empty-text">Henüz eklenmiş film bulunmuyor.</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- 3. SEANS PLANLAMA -->
+        <div class="panel-card full-width">
+            <h2>3. Seans Planlama (Film + Salon + Tarih & Saat)</h2>
+            <form action="{{ url_for('admin.seans_ekle') }}" method="POST" class="inline-form">
+                <select name="film_id" required>
+                    <option value="" disabled selected>Film Seçiniz...</option>
+                    {% for film in filmler %}
+                        <option value="{{ film.id }}">{{ film.ad }}</option>
+                    {% endfor %}
+                </select>
+
+                <select name="salon_id" required>
+                    <option value="" disabled selected>Salon Seçiniz...</option>
+                    {% for salon in salonlar %}
+                        <option value="{{ salon.id }}">{{ salon.salon_adi }} ({{ salon.durum }})</option>
+                    {% endfor %}
+                </select>
+
+                <input type="date" name="tarih" required>
+                <input type="time" name="saat" required>
+                <input type="number" name="fiyat" step="0.01" min="1" placeholder="Fiyat (TL)" value="150" required>
+                <button type="submit" class="btn btn-primary">Seans Ekle</button>
+            </form>
+
+            <div class="table-responsive">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Film</th>
+                            <th>Salon</th>
+                            <th>Salon Durumu</th>
+                            <th>Tarih</th>
+                            <th>Saat</th>
+                            <th>Bilet Fiyatı</th>
+                            <th>İşlem</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% if seanslar %}
+                            {% for seans in seanslar %}
+                                <tr>
+                                    <td><strong>{{ seans.film_adi }}</strong></td>
+                                    <td>{{ seans.salon_adi }}</td>
+                                    <td>
+                                        <span class="status-badge {{ 'status-active' if seans.salon_durum == 'Aktif' else 'status-maintenance' }}">
+                                            {{ seans.salon_durum }}
+                                        </span>
+                                    </td>
+                                    <td>{{ seans.tarih }}</td>
+                                    <td>{{ seans.saat }}</td>
+                                    <td>{{ seans.fiyat }} ₺</td>
+                                    <td>
+                                        <form action="{{ url_for('admin.seans_sil', seans_id=seans.id) }}" method="POST">
+                                            <button type="submit" class="btn btn-danger btn-sm">İptal Et</button>
+                                        </form>
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        {% else %}
+                            <tr>
+                                <td colspan="7" class="empty-text">Henüz oluşturulmuş seans bulunmuyor.</td>
+                            </tr>
+                        {% endif %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- 4. TEKNİSYEN YÖNETİMİ (SADECE ADMİN EKLEYEBİLİR) -->
+        <div class="panel-card full-width">
+            <h2>4. Kullanıcı Ekle (Teknisyen Yönetimi)</h2>
+            <p class="sub-text" style="margin-bottom: 14px;">
+                Teknik personel hesapları dışarıdan kayıt ekranıyla açılamaz; yalnızca buradan tanımlanır.
+            </p>
+            <form action="{{ url_for('admin.teknisyen_ekle') }}" method="POST" class="inline-form">
+                <input type="text" name="ad" placeholder="Ad" required>
+                <input type="text" name="soyad" placeholder="Soyad" required>
+                <input type="text" name="kullanici_adi" placeholder="Kullanıcı Adı" required>
+                <input type="password" name="sifre" placeholder="Şifre" required>
+                <button type="submit" class="btn btn-primary">Teknisyen Ekle</button>
+            </form>
+
+            <div class="list-box">
+                {% if teknisyenler %}
+                    {% for tek in teknisyenler %}
+                        <div class="item-row">
+                            <div>
+                                <strong>{{ tek.ad }} {{ tek.soyad }}</strong>
+                                <span class="status-badge status-active">Teknik Eleman</span>
+                                <div class="sub-text">Kullanıcı Adı: {{ tek.kullanici_adi }}</div>
+                            </div>
+                            <form action="{{ url_for('admin.teknisyen_sil', kullanici_id=tek.id) }}" method="POST">
+                                <button type="submit" class="btn btn-danger btn-sm">Sil</button>
+                            </form>
+                        </div>
+                    {% endfor %}
+                {% else %}
+                    <p class="empty-text">Henüz eklenmiş teknisyen hesabı bulunmuyor.</p>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- 5. KESİLEN BİLETLER (GRUPLANMIŞ) -->
+        <div class="panel-card full-width">
+            <h2>5. Güncel Bilet Rezervasyonları</h2>
+            <div class="table-responsive">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Müşteri Adı Soyadı</th>
+                            <th>Film</th>
+                            <th>Salon</th>
+                            <th>Tarih & Saat</th>
+                            <th>Seçilen Koltuklar</th>
+                            <th>Bilet Adedi</th>
+                            <th>Toplam Tutar</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% if rezervasyonlar %}
+                            {% for rez in rezervasyonlar %}
+                                <tr>
+                                    <td><strong>{{ rez.ad }} {{ rez.soyad }}</strong></td>
+                                    <td>{{ rez.film_adi }}</td>
+                                    <td>{{ rez.salon_adi }}</td>
+                                    <td>{{ rez.tarih }} - {{ rez.saat }}</td>
+                                    <td>
+                                        {% for koltuk in rez.koltuklar.split(',') %}
+                                            <span class="seat-tag" style="margin-right: 4px;">{{ koltuk }}</span>
+                                        {% endfor %}
+                                    </td>
+                                    <td>{{ rez.bilet_adedi }} Bilet</td>
+                                    <td><strong style="color: #34d399;">{{ "%.2f"|format(rez.toplam_tutar) }} ₺</strong></td>
+                                </tr>
+                            {% endfor %}
+                        {% else %}
+                            <tr>
+                                <td colspan="7" class="empty-text">Henüz kesilmiş bilet bulunmuyor.</td>
+                            </tr>
+                        {% endif %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

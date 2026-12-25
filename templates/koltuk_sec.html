@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Koltuk Seçimi - ULU Sinema</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="container">
+        <nav class="navbar">
+            <div class="film-item-left">
+                {% if seans.afis %}
+                    <img src="{{ url_for('static', filename='uploads/' ~ seans.afis) }}" alt="{{ seans.film_adi }}" class="seat-poster-preview">
+                {% endif %}
+                <div>
+                    <h1>Koltuk Seçimi</h1>
+                    <span class="user-badge">{{ seans.film_adi }} • {{ seans.salon_adi }} ({{ seans.tarih }} - {{ seans.saat }})</span>
+                </div>
+            </div>
+            <a href="{{ url_for('musteri.musteri_panel') }}" class="btn btn-secondary">Geri Dön</a>
+        </nav>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                <div class="flash-messages">
+                    {% for category, message in messages %}
+                        <div class="alert alert-{{ category }}">{{ message }}</div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        {% endwith %}
+
+        <div class="cinema-hall">
+            <div class="screen-bar">SİNEMA PERDESİ</div>
+
+            <div class="seat-legend">
+                <div class="legend-item"><span class="legend-box box-empty"></span> Boş Koltuk</div>
+                <div class="legend-item"><span class="legend-box box-selected"></span> Seçili Koltuk</div>
+                <div class="legend-item"><span class="legend-box box-occupied"></span> Dolu Koltuk</div>
+            </div>
+
+            <form action="{{ url_for('musteri.rezerve_et', seans_id=seans.id) }}" method="POST">
+                <div class="seat-grid">
+                    {% for koltuk in koltuk_listesi %}
+                        {% if koltuk in dolu_koltuklar %}
+                            <div class="seat-item seat-occupied" title="Dolu Koltuk">
+                                {{ koltuk }}
+                            </div>
+                        {% else %}
+                            <label class="seat-item">
+                                <input type="checkbox" name="koltuklar" value="{{ koltuk }}" class="seat-checkbox">
+                                <span class="seat-box">{{ koltuk }}</span>
+                            </label>
+                        {% endif %}
+                    {% endfor %}
+                </div>
+
+                <div class="booking-summary">
+                    <p>Birim Bilet Ücreti: <strong>{{ seans.fiyat }} ₺</strong></p>
+                    <button type="submit" class="btn btn-primary btn-block">Seçili Koltukları Rezerve Et</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</body>
+</html>
